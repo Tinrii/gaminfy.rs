@@ -107,6 +107,12 @@ export const products = mysqlTable(
      * "Label: value" lines (see formatCodeFields).
      */
     codeFields: text("code_fields"),
+    /** Warranty shown as a pill on the product page, e.g. "3 meseca", "Doživotna". Null = no pill. */
+    warranty: varchar("warranty", { length: 120 }),
+    warrantyEn: varchar("warranty_en", { length: 120 }),
+    /** Heading above the option picker, e.g. "Izaberi iznos". Null = the default "Izaberi opciju". */
+    optionsLabel: varchar("options_label", { length: 80 }),
+    optionsLabelEn: varchar("options_label_en", { length: 80 }),
     sortOrder: int("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     ...timestamps,

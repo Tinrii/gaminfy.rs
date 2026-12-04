@@ -320,6 +320,12 @@ export type ProductDetail = ProductCard & {
   variants: ProductVariantOption[];
   /** FAQ shown at the bottom of the product page, in admin order. */
   faqs: { question: string; answer: string }[];
+  /** Warranty text for the product page pill (e.g. "3 meseca"); null = none. */
+  warranty: string | null;
+  /** Heading above the option picker (e.g. "Izaberi iznos"); null = the default. */
+  optionsLabel: string | null;
+  /** Automatic product delivered as an account (it has code fields), not a single key. */
+  accountDelivery: boolean;
 };
 
 export async function getProduct(slug: string, locale: Locale): Promise<ProductDetail | null> {
@@ -336,6 +342,9 @@ export async function getProduct(slug: string, locale: Locale): Promise<ProductD
       requiredContactFields: products.requiredContactFields,
       manualStock: products.manualStock,
       codes: plainCodes,
+      codeFields: products.codeFields,
+      warranty: tr<string | null>(products.warranty, products.warrantyEn, locale),
+      optionsLabel: tr<string | null>(products.optionsLabel, products.optionsLabelEn, locale),
     })
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
@@ -343,7 +352,7 @@ export async function getProduct(slug: string, locale: Locale): Promise<ProductD
     .limit(1);
 
   if (!row) return null;
-  const { manualStock, codes, ...rest } = row;
+  const { manualStock, codes, codeFields, warranty, optionsLabel, ...rest } = row;
   const card = toCard(rest);
   const [variants, faqs] = await Promise.all([
     card.hasVariants ? getVariantOptions(card.id, card.deliveryType, locale) : [],
@@ -365,8 +374,10 @@ export async function getProduct(slug: string, locale: Locale): Promise<ProductD
     stock: variants.length ? null : rest.deliveryType === "automatic" ? Number(codes) : manualStock,
     variants,
     faqs,
+    warranty,
+    optionsLabel,
+    accountDelivery: rest.deliveryType === "automatic" && Boolean(codeFields?.trim()),
   };
-
 }
 
 /** A product's active options with live stock, in admin sort order. */

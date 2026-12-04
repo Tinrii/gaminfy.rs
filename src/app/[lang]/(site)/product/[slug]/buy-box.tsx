@@ -23,6 +23,7 @@ export function BuyBox({
   currency,
   inStock,
   variants = [],
+  optionsLabel,
 }: {
   productId: number;
   productName: string;
@@ -34,6 +35,8 @@ export function BuyBox({
   inStock: boolean;
   /** Options to pick from (e.g. Standard / Ultimate); each has its own price and stock. */
   variants?: ProductVariantOption[];
+  /** Heading above the options (e.g. "Izaberi iznos"); defaults to "Izaberi opciju". */
+  optionsLabel?: string | null;
 }) {
   const { locale, dict } = useI18n();
   const [state, setState] = useState<CheckoutState>({});
@@ -59,21 +62,22 @@ export function BuyBox({
   return (
     <div className="mt-8 rounded-2xl border border-white/[0.06] bg-card p-5">
       {variants.length > 0 && (
-        // One card per option (name + price), so they can be compared at a glance.
+        // A tile per option (e.g. an amount with its price below), so they compare at a glance.
         <fieldset className="mb-5 border-b border-white/[0.06] pb-5">
-          <legend className="mb-3 text-xs text-muted-foreground">{dict.product.chooseOption}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <legend className="mb-3 text-sm font-semibold">{optionsLabel || dict.product.chooseOption}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {variants.map((v) => {
               const checked = v.id === variantId;
               return (
                 <label
                   key={v.id}
                   className={cn(
-                    "group flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
+                    "flex min-h-18 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 px-3 py-3 text-center transition-colors",
                     "has-focus-visible:ring-2 has-focus-visible:ring-primary/60",
                     checked
-                      ? "border-primary/70 bg-primary/[0.07]"
+                      ? "border-primary bg-primary/[0.08]"
                       : "border-white/10 bg-background/40 hover:border-white/25 hover:bg-white/[0.03]",
+                    !v.inStock && "opacity-60",
                   )}
                 >
                   <input
@@ -87,26 +91,15 @@ export function BuyBox({
                     }}
                     className="sr-only"
                   />
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "grid size-4.5 shrink-0 place-items-center rounded-full border-2 transition-colors",
-                      checked ? "border-primary" : "border-white/25 group-hover:border-white/40",
-                    )}
-                  >
-                    <span className={cn("size-2 rounded-full bg-primary transition-transform", checked ? "scale-100" : "scale-0")} />
-                  </span>
-                  <span className={cn("min-w-0 flex-1 truncate font-semibold", !v.inStock && "text-muted-foreground")}>
-                    {v.name}
-                  </span>
+                  <span className="text-base leading-tight font-bold break-words">{v.name}</span>
                   {v.inStock ? (
                     <Price
                       minor={v.priceMinor}
                       currency={currency}
-                      className={cn("shrink-0 text-sm font-semibold tabular-nums", checked ? "text-primary" : "text-foreground/80")}
+                      className={cn("text-xs font-medium tabular-nums", checked ? "text-primary" : "text-muted-foreground")}
                     />
                   ) : (
-                    <span className="shrink-0 text-xs font-medium text-destructive">{dict.product.outOfStock}</span>
+                    <span className="text-xs font-medium text-destructive">{dict.product.outOfStock}</span>
                   )}
                 </label>
               );

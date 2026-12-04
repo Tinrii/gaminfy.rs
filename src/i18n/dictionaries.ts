@@ -120,7 +120,9 @@ const sr = {
     inStock: "Na stanju",
     onlyLeft: "Još samo {n}",
     instantDelivery: "Instant isporuka koda",
+    instantAccountDelivery: "Instant isporuka naloga",
     teamDelivery: "Isporučuje naš tim",
+    warranty: "Garancija: {value}",
     price: "Cena",
     /** Before the cheapest option's price on cards, e.g. "od 4.990 RSD". */
     from: "od",
@@ -143,6 +145,12 @@ const sr = {
       { title: "Plati sigurno", text: "Završi plaćanje preko Stripe-a." },
       { title: "Kod na mejl", text: "Kod stiže odmah i vidljiv je u tvojoj porudžbini." },
       { title: "Aktiviraj", text: "Unesi kod na svom nalogu i počni da igraš." },
+    ],
+    /** Automatic products delivered as an account (login details) instead of a code. */
+    stepsAccount: [
+      { title: "Plati sigurno", text: "Završi plaćanje preko Stripe-a." },
+      { title: "Nalog na mejl", text: "Podaci za prijavu stižu odmah i vidljivi su u tvojoj porudžbini." },
+      { title: "Prijavi se", text: "Prijavi se na nalog i počni da igraš." },
     ],
     stepsManual: [
       { title: "Plati sigurno", text: "Završi plaćanje preko Stripe-a." },
@@ -639,7 +647,9 @@ const en: Dictionary = {
     inStock: "In stock",
     onlyLeft: "Only {n} left",
     instantDelivery: "Instant code delivery",
+    instantAccountDelivery: "Instant account delivery",
     teamDelivery: "Delivered by our team",
+    warranty: "Warranty: {value}",
     price: "Price",
     from: "from",
     chooseOption: "Choose an option",
@@ -662,6 +672,11 @@ const en: Dictionary = {
       { title: "Pay securely", text: "Complete checkout with Stripe." },
       { title: "Code by email", text: "Your code is sent instantly and shown in your order." },
       { title: "Redeem", text: "Activate it on your account and start playing." },
+    ],
+    stepsAccount: [
+      { title: "Pay securely", text: "Complete checkout with Stripe." },
+      { title: "Account by email", text: "The login details are sent instantly and shown in your order." },
+      { title: "Sign in", text: "Sign in to the account and start playing." },
     ],
     stepsManual: [
       { title: "Pay securely", text: "Complete checkout with Stripe." },

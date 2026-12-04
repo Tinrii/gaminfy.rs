@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {
+  BadgeCheckIcon,
   ChevronRightIcon,
   CircleCheckIcon,
   CreditCardIcon,
+  KeyRoundIcon,
   MailIcon,
   MessageCircleIcon,
   PackageCheckIcon,
@@ -47,6 +49,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/product/[s
 
 const STEP_ICONS = {
   automatic: [CreditCardIcon, MailIcon, PackageCheckIcon],
+  account: [CreditCardIcon, MailIcon, KeyRoundIcon],
   manual: [CreditCardIcon, MessageCircleIcon, UserRoundCheckIcon],
 };
 
@@ -80,7 +83,9 @@ async function ProductContent({ params }: Pick<PageProps<"/[lang]/product/[slug]
   const related = await getRelatedProducts(product.categoryId, product.id, locale);
   const automatic = product.deliveryType === "automatic";
   const lowStock = product.inStock && product.stock !== null && product.stock <= 5;
-  const steps = automatic ? dict.product.stepsAutomatic : dict.product.stepsManual;
+  // Automatic products with code fields hand out accounts (login details), not keys.
+  const delivery = product.accountDelivery ? "account" : product.deliveryType;
+  const steps = { automatic: dict.product.stepsAutomatic, account: dict.product.stepsAccount, manual: dict.product.stepsManual }[delivery];
   const categoryPath = `/marketplace?category=${product.categorySlug}`;
   const categoryHref = href(categoryPath);
   // Products in a subcategory (e.g. Brawl Stars in Mobile Games) link to it as well.
@@ -211,8 +216,18 @@ async function ProductContent({ params }: Pick<PageProps<"/[lang]/product/[slug]
               )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
                 {automatic ? <ZapIcon className="size-3.5" /> : <UserRoundCheckIcon className="size-3.5" />}
-                {automatic ? dict.product.instantDelivery : dict.product.teamDelivery}
+                {product.accountDelivery
+                  ? dict.product.instantAccountDelivery
+                  : automatic
+                    ? dict.product.instantDelivery
+                    : dict.product.teamDelivery}
               </span>
+              {product.warranty && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                  <BadgeCheckIcon className="size-3.5" />
+                  {t(dict.product.warranty, { value: product.warranty })}
+                </span>
+              )}
             </div>
 
             <BuyBox
@@ -224,6 +239,7 @@ async function ProductContent({ params }: Pick<PageProps<"/[lang]/product/[slug]
               currency={product.currency}
               inStock={product.inStock}
               variants={product.variants}
+              optionsLabel={product.optionsLabel}
             />
 
 
@@ -260,7 +276,7 @@ async function ProductContent({ params }: Pick<PageProps<"/[lang]/product/[slug]
               <h2 className="text-sm font-semibold">{dict.product.howItWorks}</h2>
               <ol className="mt-4 grid gap-3 sm:grid-cols-3">
                 {steps.map(({ title, text }, i) => {
-                  const Icon = STEP_ICONS[product.deliveryType][i];
+                  const Icon = STEP_ICONS[delivery][i];
                   return (
                     <li key={title} className="rounded-2xl border border-white/[0.06] bg-card p-4">
                       <div className="flex items-center justify-between">

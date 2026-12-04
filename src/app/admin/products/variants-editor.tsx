@@ -63,7 +63,7 @@ export function VariantsEditor({
       <legend className="px-1 text-sm font-medium">Options</legend>
       <p className="text-xs text-muted-foreground">
         Optional — e.g. <span className="text-foreground">Standard</span> and{" "}
-        <span className="text-foreground">Ultimate</span>. Customers pick one from a dropdown on the product page, and each
+        <span className="text-foreground">Ultimate</span>. Customers pick one from a row of tiles on the product page (e.g. amounts 800 / 2,400 / 4,500), and each
         option has its own price{manual ? " and stock" : " and its own codes (added below after saving)"}. Leave empty to
         sell the product as a single item.
       </p>

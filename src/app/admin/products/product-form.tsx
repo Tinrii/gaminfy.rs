@@ -19,6 +19,16 @@ const selectClass = "h-10 w-full rounded-xl border border-input bg-background px
 const NO_VARIANTS: ProductVariant[] = [];
 const NO_FAQS: ProductFaq[] = [];
 
+/** Common warranty texts offered as suggestions [Serbian, English]; any other text can be typed. */
+const WARRANTY_PRESETS = [
+  ["1 mesec", "1 month"],
+  ["3 meseca", "3 months"],
+  ["6 meseci", "6 months"],
+  ["1 godina", "1 year"],
+  ["Dok traje pretplata", "For the length of the subscription"],
+  ["Doživotna", "Lifetime"],
+] as const;
+
 export function ProductForm({
   product,
   variants = NO_VARIANTS,
@@ -153,6 +163,42 @@ export function ProductForm({
             className="h-10 rounded-xl"
           />
         </Field>
+        <Field
+          label="Warranty — Serbian"
+          htmlFor="warranty"
+          hint="Optional — shown as a “Garancija: …” pill under the product name. Pick a suggestion or type your own."
+        >
+          <Input
+            id="warranty"
+            name="warranty"
+            list="warranty-presets-sr"
+            maxLength={120}
+            defaultValue={product?.warranty ?? ""}
+            placeholder="e.g. 3 meseca"
+            className="h-10 rounded-xl"
+          />
+          <datalist id="warranty-presets-sr">
+            {WARRANTY_PRESETS.map(([sr]) => (
+              <option key={sr} value={sr} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="Warranty — English" htmlFor="warrantyEn" hint="Optional — shown as “Warranty: …”. Falls back to the Serbian text.">
+          <Input
+            id="warrantyEn"
+            name="warrantyEn"
+            list="warranty-presets-en"
+            maxLength={120}
+            defaultValue={product?.warrantyEn ?? ""}
+            placeholder="e.g. 3 months"
+            className="h-10 rounded-xl"
+          />
+          <datalist id="warranty-presets-en">
+            {WARRANTY_PRESETS.map(([, en]) => (
+              <option key={en} value={en} />
+            ))}
+          </datalist>
+        </Field>
       </div>
 
       <fieldset className="space-y-3">
@@ -186,6 +232,35 @@ export function ProductForm({
       </fieldset>
 
       <VariantsEditor rows={optionRows} onChange={setOptionRows} manual={delivery === "manual"} />
+
+      {hasOptions && (
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field
+            label="Options heading — Serbian"
+            htmlFor="optionsLabel"
+            hint="Optional — shown above the options, e.g. “Izaberi iznos”. Defaults to “Izaberi opciju”."
+          >
+            <Input
+              id="optionsLabel"
+              name="optionsLabel"
+              maxLength={80}
+              defaultValue={product?.optionsLabel ?? ""}
+              placeholder="Izaberi iznos"
+              className="h-10 rounded-xl"
+            />
+          </Field>
+          <Field label="Options heading — English" htmlFor="optionsLabelEn" hint="Optional — e.g. “Choose the amount”.">
+            <Input
+              id="optionsLabelEn"
+              name="optionsLabelEn"
+              maxLength={80}
+              defaultValue={product?.optionsLabelEn ?? ""}
+              placeholder="Choose the amount"
+              className="h-10 rounded-xl"
+            />
+          </Field>
+        </div>
+      )}
 
       {delivery === "automatic" && <CodeFieldsEditor defaultValue={product?.codeFields} />}
 
