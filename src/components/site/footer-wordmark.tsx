@@ -18,18 +18,23 @@ export function FooterWordmark() {
     const text = textRef.current;
     if (!box || !text) return;
 
-    const fit = () => {
+    let fittedTo = -1;
+    const fit = (force = false) => {
       const styles = getComputedStyle(box);
       const available = box.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+      // Refitting changes the box's height, which notifies the observer again: only a new width needs a refit.
+      if (!force && available === fittedTo) return;
+      fittedTo = available;
       text.style.fontSize = `${BASE_SIZE}px`;
       const natural = text.scrollWidth;
       if (natural > 0) text.style.fontSize = `${(BASE_SIZE * available) / natural}px`;
     };
 
     fit();
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(() => fit());
     observer.observe(box);
-    document.fonts?.ready.then(fit);
+    // Same width, different glyph metrics once the web font loads.
+    document.fonts?.ready.then(() => fit(true));
     return () => observer.disconnect();
   }, []);
 

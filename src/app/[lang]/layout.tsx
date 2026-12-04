@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const [{ locale }, rates] = await Promise.all([getI18n(), getRates()]);
 
   return (
-    <html lang={locale === "sr" ? "sr-Latn" : "en"} className={`${poppins.variable} h-full antialiased`}>
+    <html lang={locale === "sr" ? "sr-Latn" : "en"} className={`${poppins.variable} scrollbar-stable h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <JsonLd data={[organizationLd(), websiteLd(locale)]} />
         <ClerkProvider appearance={clerkAppearance} localization={locale === "sr" ? srRS : undefined}>

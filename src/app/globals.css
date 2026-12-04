@@ -194,6 +194,20 @@
   -webkit-text-stroke: 1px color-mix(in oklab, var(--primary) 28%, transparent);
 }
 
+/*
+ * Storefront <html>: always reserve the scrollbar's space. Otherwise, on a page about as
+ * tall as the screen (common on portrait monitors), the scrollbar appearing narrows the
+ * page, the footer wordmark (fitted to the width) shrinks, the page gets shorter, the
+ * scrollbar disappears, and it repeats: the page shakes left and right.
+ */
+@utility scrollbar-stable {
+  scrollbar-gutter: stable;
+  /* The gutter stays while dialogs/sheets lock scrolling, so Radix's scrollbar compensation would shift the page. */
+  & body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
