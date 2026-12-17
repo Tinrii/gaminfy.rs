@@ -11,7 +11,8 @@ const schema = z.object({
   DATABASE_SSL: z.enum(["true", "false"]).default("false"),
   ADMIN_USER_IDS: z.string().default(""),
   // Optional until payments / email are wired up; stripe() and resend() require them.
-  STRIPE_SECRET_KEY: optional(z.string().startsWith("sk_")),
+  // sk_ = standard secret key, rk_ = restricted key (needs Checkout Sessions + Coupons write).
+  STRIPE_SECRET_KEY: optional(z.string().regex(/^(sk|rk)_/, 'Must start with "sk_" or "rk_"')),
   STRIPE_WEBHOOK_SECRET: optional(z.string().startsWith("whsec_")),
   RESEND_API_KEY: optional(z.string().startsWith("re_")),
   EMAIL_FROM: optional(z.string().min(1)),
