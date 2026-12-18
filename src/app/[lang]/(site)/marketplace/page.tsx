@@ -64,13 +64,14 @@ async function Marketplace({ searchParams }: Pick<PageProps<"/[lang]/marketplace
   const sp = await searchParams;
   const sort = one(sp.sort) as ProductSort | undefined;
   const category = one(sp.category) || undefined;
-  const [categories, searchTargets, subcategories] = await Promise.all([
+  const [allCategories, searchTargets, subcategories] = await Promise.all([
     getCategories(locale),
     getSearchTargets(locale),
     category ? getSubcategories(category, locale) : [],
   ]);
-  // CS2 skins live on their own page.
+  // CS2 skins live on their own page, so they are left out of the marketplace entirely.
   if (category === CS2_CATEGORY) redirect(href("/cs2"));
+  const categories = allCategories.filter((c) => c.slug !== CS2_CATEGORY);
   // Old links to games that are now a subcategory (e.g. ?category=brawl-stars → Mobile Games).
   if (category && !categories.some((c) => c.slug === category)) {
     const moved = searchTargets.find((x) => x.sub === category);
@@ -89,7 +90,7 @@ async function Marketplace({ searchParams }: Pick<PageProps<"/[lang]/marketplace
   };
   const limit = Math.min(Math.max(num(one(sp.show)) ?? PAGE_SIZE, PAGE_SIZE), 200);
 
-  const { items, total } = await getProducts({ ...query, limit });
+  const { items, total } = await getProducts({ ...query, limit, excludeCategory: CS2_CATEGORY });
   const active = categories.find((c) => c.slug === query.category);
   const activeSub = subcategories.find((s) => s.slug === query.sub);
 
@@ -108,7 +109,7 @@ async function Marketplace({ searchParams }: Pick<PageProps<"/[lang]/marketplace
 
       <MarketplaceFilters
         key={`filters-${JSON.stringify(query)}`}
-        categories={searchTargets}
+        categories={searchTargets.filter((x) => x.slug !== CS2_CATEGORY)}
         category={query.category}
         sub={query.sub}
         q={query.q}
@@ -165,9 +166,9 @@ async function Marketplace({ searchParams }: Pick<PageProps<"/[lang]/marketplace
 function MarketplaceSkeleton() {
   return (
     <section className="container-page pb-28">
-      <div className="flex gap-3 overflow-hidden">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="h-14 w-36 shrink-0 rounded-xl" />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 12 }, (_, i) => (
+          <Skeleton key={i} className="h-[4.25rem] rounded-xl" />
         ))}
       </div>
       <Skeleton className="mt-6 h-12 w-full rounded-2xl" />

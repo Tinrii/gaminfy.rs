@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, like, lte, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, like, lte, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Locale } from "@/i18n/config";
 import { db, schema } from "@/lib/db";
@@ -242,6 +242,8 @@ export type ProductQuery = {
   sort?: ProductSort;
   inStock?: boolean;
   limit?: number;
+  /** Leave out a category when none is selected (CS2 skins have their own page). */
+  excludeCategory?: string;
 };
 
 export async function getProducts(query: ProductQuery): Promise<{ items: ProductCard[]; total: number }> {
@@ -251,6 +253,7 @@ export async function getProducts(query: ProductQuery): Promise<{ items: Product
 
   const filters: SQL[] = [eq(products.isActive, true), eq(categories.isActive, true)];
   if (query.category) filters.push(eq(categories.slug, query.category));
+  else if (query.excludeCategory) filters.push(ne(categories.slug, query.excludeCategory));
   if (query.category && query.sub) {
     filters.push(
       sql`${products.subcategoryId} in (select s.\`id\` from \`subcategories\` s where s.\`slug\` = ${query.sub} and s.\`category_id\` = ${categories.id})`,
