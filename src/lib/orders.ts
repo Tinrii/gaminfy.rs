@@ -144,10 +144,14 @@ export async function markOrderPaid(
   const hasManual = lines.some((l) => l.deliveryType === "manual");
   const now = new Date();
   const delivered = !hasManual && codesComplete;
+  // Delivery details given at checkout: the order is already with the team.
+  const [details] = hasManual
+    ? await tx.select({ id: fulfillmentDetails.id }).from(fulfillmentDetails).where(eq(fulfillmentDetails.orderId, orderId))
+    : [];
   await tx
     .update(orders)
     .set({
-      status: delivered ? "delivered" : "paid",
+      status: delivered ? "delivered" : details ? "processing" : "paid",
       paidAt: now,
       deliveredAt: delivered ? now : null,
       stripePaymentIntentId: paymentIntentId,
@@ -320,7 +324,10 @@ async function emailOrder(orderId: number): Promise<{ to: string; order: EmailOr
     .where(eq(orders.id, orderId));
   if (!row?.email) return null;
   const locale: Locale = row.order.locale === "en" ? "en" : "sr";
-  const items = await loadItems([orderId], locale);
+  const [items, [details]] = await Promise.all([
+    loadItems([orderId], locale),
+    db().select({ id: fulfillmentDetails.id }).from(fulfillmentDetails).where(eq(fulfillmentDetails.orderId, orderId)),
+  ]);
   return {
     to: row.email,
     order: {
@@ -340,6 +347,7 @@ async function emailOrder(orderId: number): Promise<{ to: string; order: EmailOr
         instructions: i.codes.length ? i.instructions : null,
       })),
       hasManual: items.some((i) => i.deliveryType === "manual"),
+      hasDetails: Boolean(details),
       missingCodes: items.some((i) => i.deliveryType === "automatic" && i.codes.length < i.quantity),
     },
   };

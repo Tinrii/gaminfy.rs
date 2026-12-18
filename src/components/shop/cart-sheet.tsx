@@ -26,7 +26,7 @@ import { cartKey } from "@/lib/cart-key";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useCart } from "./cart-context";
-import { GuestCheckoutDialog } from "./guest-checkout-dialog";
+import { CheckoutDialog, type CheckoutDetails } from "./checkout-dialog";
 import { Price } from "./price";
 import { ProductImage } from "./product-image";
 
@@ -67,7 +67,7 @@ export function CartSheet() {
   const [checkout, setCheckout] = useState<CheckoutState>({});
   const [checkingOut, startCheckingOut] = useTransition();
   const { isSignedIn } = useAuth();
-  const [guestOpen, setGuestOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const requestId = useRef(0);
 
   // Re-quote whenever the drawer is open and the cart changes; stale responses are dropped.
@@ -124,10 +124,16 @@ export function CartSheet() {
     setCouponInput("");
   };
 
-  const goToCheckout = (guestEmail?: string) =>
+  // Preferred contact channels of the hand-delivered products; null when there are none.
+  const manualLines = quote?.lines.filter((l) => l.deliveryType === "manual") ?? [];
+  const contactFields = manualLines.length ? [...new Set(manualLines.flatMap((l) => l.contactFields))] : null;
+  // Guests give an email, manual products need contact details — both before Stripe.
+  const needsDialog = !isSignedIn || contactFields !== null;
+
+  const goToCheckout = (details: CheckoutDetails = {}) =>
     startCheckingOut(async () => {
       setCheckout({});
-      setCheckout(await startCheckout({ items, couponCode, locale, guestEmail }));
+      setCheckout(await startCheckout({ items, couponCode, locale, ...details }));
     });
 
   return (
@@ -354,7 +360,7 @@ export function CartSheet() {
                 </p>
               )}
 
-              {checkout.error && !guestOpen && (
+              {checkout.error && !dialogOpen && (
                 <Alert variant="destructive">
                   <AlertDescription>{dict.checkout[checkout.error]}</AlertDescription>
                 </Alert>
@@ -362,7 +368,7 @@ export function CartSheet() {
 
               <Button
                 size="lg"
-                onClick={() => (isSignedIn ? goToCheckout() : setGuestOpen(true))}
+                onClick={() => (needsDialog ? setDialogOpen(true) : goToCheckout())}
                 disabled={blocked || loading || checkingOut}
                 className="h-12 w-full rounded-xl text-base font-semibold"
               >
@@ -371,12 +377,14 @@ export function CartSheet() {
               </Button>
               <p className="text-center text-xs text-muted-foreground">{c.secure}</p>
             </div>
-            <GuestCheckoutDialog
-              open={guestOpen}
+            <CheckoutDialog
+              open={dialogOpen}
               onOpenChange={(next) => {
-                setGuestOpen(next);
+                setDialogOpen(next);
                 setCheckout({});
               }}
+              guest={!isSignedIn}
+              contactFields={contactFields}
               onContinue={goToCheckout}
               pending={checkingOut}
               error={checkout.error && dict.checkout[checkout.error]}

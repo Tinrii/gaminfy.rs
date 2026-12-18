@@ -5,6 +5,7 @@ import { cartKey } from "@/lib/cart-key";
 import { PLAIN_CODES_SQL, VARIANT_CODES_SQL, productGroupName } from "@/lib/catalog";
 import { validateCoupon, type CouponError } from "@/lib/coupons";
 import { db, schema } from "@/lib/db";
+import { parseContactFields, type ContactField } from "@/lib/format";
 
 const { products, productVariants, categories } = schema;
 
@@ -28,6 +29,8 @@ export type CartLine = {
   categoryName: string;
   imageUrl: string | null;
   deliveryType: "automatic" | "manual";
+  /** Manual products: the contact channels the team prefers (empty = any). */
+  contactFields: ContactField[];
   unitPriceMinor: number;
   /** Same item in the official in-game store, if the admin set it. */
   officialPriceMinor: number | null;
@@ -89,6 +92,7 @@ export async function quoteCart(rawItems: unknown, locale: Locale, couponCode?: 
           imageUrl: sql<string | null>`coalesce(${products.imageUrl}, ${categories.thumbUrl}, ${categories.imageUrl})`,
           categoryName: productGroupName(locale),
           deliveryType: products.deliveryType,
+          requiredContactFields: products.requiredContactFields,
           priceMinor: products.priceMinor,
           officialPriceMinor: products.officialPriceMinor,
           currency: products.currency,
@@ -147,6 +151,7 @@ export async function quoteCart(rawItems: unknown, locale: Locale, couponCode?: 
       categoryName: p.categoryName,
       imageUrl: p.imageUrl,
       deliveryType: p.deliveryType,
+      contactFields: p.deliveryType === "manual" ? parseContactFields(p.requiredContactFields) : [],
       unitPriceMinor: source.priceMinor,
       officialPriceMinor: source.officialPriceMinor,
       currency: p.currency,

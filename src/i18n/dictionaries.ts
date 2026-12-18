@@ -167,6 +167,13 @@ const sr = {
     empty: "Korpa je prazna.",
     coupon: "Kupon više ne važi — ukloni ga i pokušaj ponovo.",
     guestEmail: "Unesi ispravnu email adresu.",
+    contact: "Popuni bar jedan način da te kontaktiramo za isporuku.",
+    contactEmail: "Unesi ispravnu email adresu za kontakt.",
+  },
+  checkoutDetails: {
+    title: "Podaci za isporuku",
+    text: "Deo porudžbine isporučuje naš tim — reci nam gde da te kontaktiramo, pa prelazimo na plaćanje.",
+    toPayment: "Nastavi na plaćanje",
   },
   guestCheckout: {
     title: "Kupovina bez naloga",
@@ -361,6 +368,9 @@ const sr = {
     instantCode: "Instant kod",
     problem: "Problem sa porudžbinom? {link} i navedi porudžbinu #{id}.",
     contactUs: "Kontaktiraj nas",
+    whatsappTitle: "Pitanja o porudžbini?",
+    whatsappText: "Piši nam na WhatsApp — broj porudžbine je već upisan u poruku.",
+    whatsappMessage: "Zdravo! Pišem u vezi sa porudžbinom #{id}.",
     errors: {
       signIn: "Prijavi se ponovo.",
       notFound: "Porudžbina nije pronađena.",
@@ -693,6 +703,13 @@ const en: Dictionary = {
     empty: "Your cart is empty.",
     coupon: "The coupon is no longer valid — remove it and try again.",
     guestEmail: "Enter a valid email address.",
+    contact: "Add at least one way for us to reach you for delivery.",
+    contactEmail: "Enter a valid contact email address.",
+  },
+  checkoutDetails: {
+    title: "Delivery details",
+    text: "Part of your order is delivered by our team — tell us where to reach you, then continue to payment.",
+    toPayment: "Continue to payment",
   },
   guestCheckout: {
     title: "Checkout without an account",
@@ -886,6 +903,9 @@ const en: Dictionary = {
     instantCode: "Instant code",
     problem: "Problem with this order? {link} and mention order #{id}.",
     contactUs: "Contact us",
+    whatsappTitle: "Questions about your order?",
+    whatsappText: "Message us on WhatsApp — your order number is already in the message.",
+    whatsappMessage: "Hi! I'm writing about order #{id}.",
     errors: {
       signIn: "Please sign in again.",
       notFound: "Order not found.",

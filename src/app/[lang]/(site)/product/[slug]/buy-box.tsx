@@ -5,13 +5,14 @@ import { useState, useTransition } from "react";
 import { Loader2Icon, ZapIcon } from "lucide-react";
 import { startCheckout, type CheckoutState } from "@/app/actions/checkout";
 import { AddToCartButton } from "@/components/shop/add-to-cart-button";
-import { GuestCheckoutDialog } from "@/components/shop/guest-checkout-dialog";
+import { CheckoutDialog, type CheckoutDetails } from "@/components/shop/checkout-dialog";
 import { OfficialPrice } from "@/components/shop/official-price";
 import { Price } from "@/components/shop/price";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import type { ProductVariantOption } from "@/lib/catalog";
+import type { ContactField } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function BuyBox({
@@ -24,6 +25,7 @@ export function BuyBox({
   inStock,
   variants = [],
   optionsLabel,
+  contactFields,
 }: {
   productId: number;
   productName: string;
@@ -37,12 +39,16 @@ export function BuyBox({
   variants?: ProductVariantOption[];
   /** Heading above the options (e.g. "Izaberi iznos"); defaults to "Izaberi opciju". */
   optionsLabel?: string | null;
+  /** Manual delivery: preferred contact channels, asked before payment. Null for automatic products. */
+  contactFields: ContactField[] | null;
 }) {
   const { locale, dict } = useI18n();
   const [state, setState] = useState<CheckoutState>({});
   const [pending, startTransition] = useTransition();
   const { isSignedIn } = useAuth();
-  const [guestOpen, setGuestOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // Guests give an email, manual products need contact details — both before Stripe.
+  const needsDialog = !isSignedIn || contactFields !== null;
 
   // Start on the first option that can be bought.
   const [variantId, setVariantId] = useState(() => (variants.find((v) => v.inStock) ?? variants[0])?.id ?? null);
@@ -53,10 +59,10 @@ export function BuyBox({
   const lineName = selected ? `${productName} — ${selected.name}` : productName;
 
   // "Buy now" skips the cart and checks out just this product.
-  const buyNow = (guestEmail?: string) =>
+  const buyNow = (details: CheckoutDetails = {}) =>
     startTransition(async () => {
       setState({});
-      setState(await startCheckout({ items: [{ productId, variantId, quantity: 1 }], locale, guestEmail }));
+      setState(await startCheckout({ items: [{ productId, variantId, quantity: 1 }], locale, ...details }));
     });
 
   return (
@@ -125,7 +131,7 @@ export function BuyBox({
           <Button
             type="button"
             size="lg"
-            onClick={() => (isSignedIn ? buyNow() : setGuestOpen(true))}
+            onClick={() => (needsDialog ? setDialogOpen(true) : buyNow())}
             disabled={!available || pending}
             className="h-12 min-w-40 rounded-xl px-6 text-base font-semibold"
           >
@@ -135,17 +141,19 @@ export function BuyBox({
 
         </div>
       </div>
-      {state.error && !guestOpen && (
+      {state.error && !dialogOpen && (
         <Alert variant="destructive" className="mt-4">
           <AlertDescription>{dict.checkout[state.error]}</AlertDescription>
         </Alert>
       )}
-      <GuestCheckoutDialog
-        open={guestOpen}
+      <CheckoutDialog
+        open={dialogOpen}
         onOpenChange={(next) => {
-          setGuestOpen(next);
+          setDialogOpen(next);
           setState({});
         }}
+        guest={!isSignedIn}
+        contactFields={contactFields}
         onContinue={buyNow}
         pending={pending}
         error={state.error && dict.checkout[state.error]}

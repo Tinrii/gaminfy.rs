@@ -8,12 +8,13 @@ import { z } from "zod";
 import { isLocale, localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { quoteCart, type CartQuote } from "@/lib/cart";
+import { channelsToAsk, contactDetailsSchema, hasAnyChannel, type ContactDetails, type ContactDetailsInput } from "@/lib/contact-details";
 import { db, schema } from "@/lib/db";
 import { absoluteAsset } from "@/lib/seo";
 import { paymentsEnabled, stripe } from "@/lib/stripe";
 import { syncCurrentUser } from "@/lib/users";
 
-const { orders, orderItems } = schema;
+const { orders, orderItems, fulfillmentDetails } = schema;
 
 /** Errors are dictionary keys so the client renders them in the visitor's language. */
 export type CheckoutState = { error?: keyof Dictionary["checkout"] };
@@ -26,6 +27,8 @@ export type CheckoutInput = {
   locale: string;
   /** Checkout without an account: confirmation, codes and the order link go here. */
   guestEmail?: string | null;
+  /** How the team reaches the buyer — required when the cart has manually delivered products. */
+  contact?: ContactDetailsInput | null;
 };
 
 const guestEmailSchema = z.email().max(255);
@@ -55,6 +58,24 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutState
   if (quote.lines.some((l) => l.maxQuantity === 0 || l.quantity > l.maxQuantity)) return { error: "outOfStock" };
   if (input.couponCode?.trim() && !quote.coupon) return { error: "coupon" };
   if (quote.totalMinor <= 0) return { error: "failed" };
+
+  // Manually delivered products: the team needs a way to reach the buyer, asked before payment.
+  const manualLines = quote.lines.filter((l) => l.deliveryType === "manual");
+  let contact: ContactDetails | null = null;
+  if (manualLines.length) {
+    const parsed = contactDetailsSchema.safeParse({
+      discordUsername: input.contact?.discordUsername ?? "",
+      email: input.contact?.email ?? "",
+      phone: input.contact?.phone ?? "",
+      instagram: input.contact?.instagram ?? "",
+      notes: input.contact?.notes ?? "",
+    });
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message === "email" ? "contactEmail" : "contact" };
+    if (!hasAnyChannel(parsed.data, channelsToAsk(manualLines.flatMap((l) => l.contactFields)))) {
+      return { error: "contact" };
+    }
+    contact = parsed.data;
+  }
 
   if (!paymentsEnabled()) return { error: "notLive" };
 
@@ -88,6 +109,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutState
         unitPriceMinor: l.unitPriceMinor,
       })),
     );
+    if (contact) await tx.insert(fulfillmentDetails).values({ orderId: res.insertId, ...contact });
     return res.insertId;
   });
 

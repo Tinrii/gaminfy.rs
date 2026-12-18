@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeftIcon, CheckIcon, KeyRoundIcon, Loader2Icon, MessageCircleIcon } from "lucide-react";
 import { OrderStatusBadge } from "@/components/shop/order-status-badge";
+import { WhatsAppIcon, whatsappUrl } from "@/components/site/whatsapp";
 import { Price } from "@/components/shop/price";
 import { Skeleton } from "@/components/ui/skeleton";
 import { plural, t } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
+import { CONTACT_FIELD_NAME } from "@/lib/contact-details";
 import { CONTACT_FIELD_KEYS, formatDateTime, parseContactFields } from "@/lib/format";
 import { canAccessOrder, getOrderDetail } from "@/lib/orders";
 import { cn } from "@/lib/utils";
@@ -34,13 +36,6 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
   );
 }
 
-const DETAIL_FIELD = {
-  discord: "discordUsername",
-  email: "email",
-  phone: "phone",
-  instagram: "instagram",
-} as const;
-
 async function OrderView({ params, searchParams }: Pick<PageProps<"/[lang]/orders/[id]">, "params" | "searchParams">) {
   const { userId } = await auth();
   const { locale, dict, href } = await getI18n();
@@ -64,6 +59,7 @@ async function OrderView({ params, searchParams }: Pick<PageProps<"/[lang]/order
     order.status === "paid" && items.some((i) => i.deliveryType === "automatic" && i.codes.length < i.quantity);
   const manualInstructions = manualItems.filter((i) => i.instructions);
   const highlight = [...new Set(manualItems.flatMap((i) => parseContactFields(i.requiredContactFields)))];
+  const paymentConfirmed = order.status === "paid" || order.status === "processing" || order.status === "delivered";
   const title = items.length === 1 ? items[0].name : plural(locale, items.length, dict.cart.items);
 
   const steps = [
@@ -173,7 +169,7 @@ async function OrderView({ params, searchParams }: Pick<PageProps<"/[lang]/order
               <h2 className="font-semibold">{o.sharedDetails}</h2>
               <dl className="mt-3 grid gap-2 text-muted-foreground">
                 {CONTACT_FIELD_KEYS.map((k) => {
-                  const v = details[DETAIL_FIELD[k]];
+                  const v = details[CONTACT_FIELD_NAME[k]];
                   return v ? (
                     <div key={k} className="flex gap-2">
                       <dt className="w-48">{dict.contactFields[k].label}</dt>
@@ -182,6 +178,24 @@ async function OrderView({ params, searchParams }: Pick<PageProps<"/[lang]/order
                   ) : null;
                 })}
               </dl>
+            </section>
+          )}
+
+          {paymentConfirmed && (
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#25D366]/25 bg-card p-6 sm:p-8">
+              <div>
+                <h2 className="font-semibold">{o.whatsappTitle}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{o.whatsappText}</p>
+              </div>
+              <a
+                href={whatsappUrl(t(o.whatsappMessage, { id: order.id }))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center gap-2.5 rounded-full bg-[#25D366] px-5 text-sm font-semibold text-white shadow-[0_12px_32px_-8px_rgba(37,211,102,0.55)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-8px_rgba(37,211,102,0.7)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <WhatsAppIcon className="size-5 shrink-0" />
+                {dict.whatsapp.label}
+              </a>
             </section>
           )}
         </div>

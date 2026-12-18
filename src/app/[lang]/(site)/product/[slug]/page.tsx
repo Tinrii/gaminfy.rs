@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
 import { getProduct, getProductSlugs, getRelatedProducts } from "@/lib/catalog";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, parseContactFields } from "@/lib/format";
 import { absoluteAsset, absoluteUrl, breadcrumbLd, pageMetadata, siteUrl } from "@/lib/seo";
 import { CS2_CATEGORY } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -240,6 +240,7 @@ async function ProductContent({ params }: Pick<PageProps<"/[lang]/product/[slug]
               inStock={product.inStock}
               variants={product.variants}
               optionsLabel={product.optionsLabel}
+              contactFields={product.deliveryType === "manual" ? parseContactFields(product.requiredContactFields) : null}
             />
 
 

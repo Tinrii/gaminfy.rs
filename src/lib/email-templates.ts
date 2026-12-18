@@ -26,6 +26,7 @@ const COPY = {
     manualAction:
       "Za deo porudžbine koji isporučuje naš tim potrebni su nam tvoji kontakt podaci — otvori porudžbinu i popuni ih, traje minut. Nikada ne šalji lozinku.",
     addDetails: "Dodaj podatke za isporuku",
+    manualReceived: "Imamo tvoje podatke za isporuku — naš tim će te uskoro kontaktirati.",
     stockNote: "Neki kodovi trenutno nisu na stanju — naš tim ih priprema i poslaćemo ti ih mejlom čim budu spremni.",
     deliveredSubject: (id: number) => `Isporučeno — porudžbina #${id}`,
     deliveredTitle: "Tvoja porudžbina je isporučena",
@@ -49,6 +50,7 @@ const COPY = {
     manualAction:
       "For the part of your order our team delivers, we need your contact details — open your order and add them, it only takes a minute.",
     addDetails: "Add delivery details",
+    manualReceived: "We have your delivery details — our team will contact you shortly.",
     stockNote: "Some codes are out of stock right now — our team is preparing them and we'll email them as soon as they're ready.",
     deliveredSubject: (id: number) => `Delivered — Order #${id}`,
     deliveredTitle: "Your order has been delivered",
@@ -108,6 +110,8 @@ export type EmailOrder = {
   items: EmailOrderItem[];
   /** Order contains products our team delivers by hand. */
   hasManual: boolean;
+  /** The buyer already gave their delivery details (at checkout or on the order page). */
+  hasDetails?: boolean;
   /** Some automatic items are still waiting for codes. */
   missingCodes: boolean;
 };
@@ -160,10 +164,10 @@ export function orderPaidEmail(o: EmailOrder) {
     ? p(c.codesIntro) + codes + summary(o) + button(orderUrl(o), c.viewOrder)
     : p(c.paidIntro) +
       (o.missingCodes ? p(c.stockNote) : "") +
-      (o.hasManual ? p(c.manualAction) : "") +
+      (o.hasManual ? p(o.hasDetails ? c.manualReceived : c.manualAction) : "") +
       (codes ? p(c.codesBelow) + codes : "") +
       summary(o) +
-      button(orderUrl(o), o.hasManual ? c.addDetails : c.viewOrder);
+      button(orderUrl(o), o.hasManual && !o.hasDetails ? c.addDetails : c.viewOrder);
   return {
     subject: complete ? c.codesSubject(o.id) : c.paidSubject(o.id),
     html: layout(o.locale, complete ? c.codesTitle : c.paidTitle, body),

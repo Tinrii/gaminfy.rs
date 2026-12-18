@@ -6,6 +6,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { db, schema } from "@/lib/db";
+import { contactDetailsSchema, hasAnyChannel } from "@/lib/contact-details";
+import { CONTACT_FIELD_KEYS } from "@/lib/format";
 import { canAccessOrder } from "@/lib/orders";
 
 const { orders, fulfillmentDetails } = schema;
@@ -13,26 +15,7 @@ const { orders, fulfillmentDetails } = schema;
 /** Errors are dictionary keys (dict.order.errors) translated on the client. */
 export type FulfillmentState = { error?: keyof Dictionary["order"]["errors"]; ok?: boolean };
 
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((v) => v || null);
-
-const schemaIn = z.object({
-  orderId: z.coerce.number().int().positive(),
-  discordUsername: optionalText(100),
-  email: z
-    .string()
-    .trim()
-    .max(255)
-    .transform((v) => v || null)
-    .refine((v) => v === null || z.email().safeParse(v).success, "email"),
-  phone: optionalText(40),
-  instagram: optionalText(100),
-  notes: optionalText(1000),
-});
+const schemaIn = contactDetailsSchema.extend({ orderId: z.coerce.number().int().positive() });
 
 export async function submitFulfillmentDetails(
   _prev: FulfillmentState,
@@ -52,7 +35,7 @@ export async function submitFulfillmentDetails(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message === "email" ? "email" : "invalid" };
 
   const { orderId, ...details } = parsed.data;
-  if (!details.discordUsername && !details.email && !details.phone && !details.instagram) {
+  if (!hasAnyChannel(details, CONTACT_FIELD_KEYS)) {
     return { error: "atLeastOne" };
   }
 
