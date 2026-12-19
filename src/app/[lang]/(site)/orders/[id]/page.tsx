@@ -88,7 +88,7 @@ async function OrderView({ params, searchParams }: Pick<PageProps<"/[lang]/order
               <OrderStatusBadge status={order.status} label={dict.status[order.status]} />
             </div>
 
-            {order.status === "pending" && <PaymentPoller />}
+            {order.status === "pending" && <PaymentPoller orderId={order.id} token={token} />}
             {guest && (
               <p className="mt-6 rounded-2xl border border-white/[0.06] bg-background/40 px-4 py-3 text-sm text-muted-foreground">
                 {t(o.guestNote, { email: detail.customerEmail })}
@@ -191,9 +191,9 @@ async function OrderView({ params, searchParams }: Pick<PageProps<"/[lang]/order
                 href={whatsappUrl(t(o.whatsappMessage, { id: order.id }))}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 items-center gap-2.5 rounded-full bg-[#25D366] px-5 text-sm font-semibold text-white shadow-[0_12px_32px_-8px_rgba(37,211,102,0.55)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-8px_rgba(37,211,102,0.7)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-12 items-center gap-2.5 rounded-full border border-[#25D366]/30 bg-[#25D366]/10 px-5 text-sm font-semibold text-foreground transition-[transform,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-[#25D366]/50 hover:bg-[#25D366]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
               >
-                <WhatsAppIcon className="size-5 shrink-0" />
+                <WhatsAppIcon className="size-5 shrink-0 text-[#25D366]" />
                 {dict.whatsapp.label}
               </a>
             </section>

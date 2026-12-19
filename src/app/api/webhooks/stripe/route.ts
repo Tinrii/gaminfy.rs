@@ -1,9 +1,16 @@
-import { revalidateTag } from "next/cache";
 import type Stripe from "stripe";
-import { CATALOG_TAG } from "@/lib/catalog";
 import { env } from "@/lib/env";
-import { applyStripeEvent, markOrderPaid, markOrderUnpaid, notifyPayment } from "@/lib/orders";
+import { applyCheckoutSessionEvent } from "@/lib/payments";
 import { stripe } from "@/lib/stripe";
+
+/** Thin payloads (event destinations) are `v2.core.event` notifications; snapshot payloads are classic events. */
+function isThinPayload(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { object?: unknown }).object === "v2.core.event";
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(req: Request) {
   const webhookSecret = env().STRIPE_WEBHOOK_SECRET;
@@ -14,45 +21,41 @@ export async function POST(req: Request) {
   const signature = req.headers.get("stripe-signature");
   if (!signature) return new Response("Missing signature", { status: 400 });
 
-  let event: Stripe.Event;
+  // Must verify against the raw body, before any JSON parsing.
+  const body = await req.text();
+  const thin = isThinPayload(body);
+
+  let eventId: string;
+  let type: string;
+  let session: Stripe.Checkout.Session | null = null;
+  let relatedId: string | null = null;
   try {
-    // Must verify against the raw body, before any JSON parsing.
-    event = stripe().webhooks.constructEvent(await req.text(), signature, webhookSecret);
-  } catch {
+    if (thin) {
+      const notification = stripe().parseEventNotification(body, signature, webhookSecret);
+      eventId = notification.id;
+      type = notification.type.replace(/^v1\./, ""); // "v1.checkout.session.completed" → "checkout.session.completed"
+      // Not every notification type declares related_object, but checkout.session.* ones always carry it.
+      const related = "related_object" in notification ? notification.related_object : null;
+      relatedId = related && "id" in related && typeof related.id === "string" ? related.id : null;
+    } else {
+      const event = stripe().webhooks.constructEvent(body, signature, webhookSecret);
+      eventId = event.id;
+      type = event.type;
+      if (type.startsWith("checkout.session.")) session = event.data.object as Stripe.Checkout.Session;
+    }
+  } catch (err) {
+    console.error("[stripe webhook] verification failed", err);
     return new Response("Invalid signature", { status: 400 });
   }
 
-  if (!event.type.startsWith("checkout.session.")) return Response.json({ received: true });
+  if (!type.startsWith("checkout.session.")) return Response.json({ received: true });
 
-  const session = event.data.object as Stripe.Checkout.Session;
-  const orderId = Number(session.metadata?.orderId);
-  if (!Number.isInteger(orderId) || orderId <= 0) return Response.json({ received: true });
-
-  const paymentIntent =
-    typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
-
-  const applied = await applyStripeEvent(event, async (tx) => {
-    switch (event.type) {
-      case "checkout.session.completed":
-        // Delayed methods (bank transfers) complete unpaid and succeed later.
-        return session.payment_status === "paid" ? markOrderPaid(tx, orderId, paymentIntent) : null;
-      case "checkout.session.async_payment_succeeded":
-        return markOrderPaid(tx, orderId, paymentIntent);
-      case "checkout.session.async_payment_failed":
-        await markOrderUnpaid(tx, orderId, "failed");
-        return null;
-      case "checkout.session.expired":
-        await markOrderUnpaid(tx, orderId, "cancelled");
-        return null;
-      default:
-        return null;
-    }
-  });
-
-  if (!applied.duplicate && applied.result) {
-    revalidateTag(CATALOG_TAG, "max"); // stock changed
-    await notifyPayment(applied.result);
+  // Thin events carry only the session id; fetch its current state.
+  if (!session) {
+    if (!relatedId) return Response.json({ received: true });
+    session = await stripe().checkout.sessions.retrieve(relatedId);
   }
 
+  await applyCheckoutSessionEvent(eventId, type, session);
   return Response.json({ received: true });
 }
