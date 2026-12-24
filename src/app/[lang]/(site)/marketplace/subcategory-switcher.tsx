@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckIcon, LayoutGridIcon } from "lucide-react";
+import { ChevronRightIcon, LayoutGridIcon } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
 import { useI18n } from "@/i18n/client";
 import { plural, t } from "@/i18n/dictionaries";
@@ -14,7 +14,7 @@ function shortName(name: string, categoryName: string) {
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
-/** Panel of picture tiles, shown only for games that have subcategories (e.g. Fortnite). */
+/** Subcategory cards in the same style as the game grid, shown only for games that have subcategories (e.g. Fortnite). */
 export function SubcategorySwitcher({
   category,
   subcategories,
@@ -34,7 +34,7 @@ export function SubcategorySwitcher({
       key: "all",
       name: m.allInCategory,
       offers: category.offers,
-      // No icon: "All offers" shows the game's own picture (the framed category thumbnail).
+      // No picture: "All offers" gets the grid icon, like "All games" in the game grid.
       icon: null,
       to: base,
       on: !active,
@@ -50,23 +50,18 @@ export function SubcategorySwitcher({
   ];
 
   return (
-    <nav
-      aria-label={m.subcategoriesLabel}
-      className="relative mt-5 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-b from-primary/[0.07] to-card/40 p-3 sm:p-4"
-    >
-      <div aria-hidden className="pointer-events-none absolute -top-20 -right-12 size-56 rounded-full bg-primary/10 blur-3xl" />
-
-      <div className="relative mb-3 flex items-center gap-3 px-1 pt-1">
-        <span className="relative size-12 shrink-0 overflow-hidden rounded-full ring-2 ring-white/10">
-          <ProductImage src={categoryThumb} alt="" fill sizes="48px" className="object-cover" />
+    <nav aria-label={m.subcategoriesLabel} className="mt-6">
+      <div className="mb-3 flex items-center gap-3">
+        <span className="relative size-9 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
+          <ProductImage src={categoryThumb} alt="" fill sizes="36px" className="object-cover" />
         </span>
         <div className="min-w-0">
-          <p className="text-base leading-tight font-semibold sm:text-lg">{t(m.subcategoriesTitle, { category: category.name })}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{m.subcategoriesHint}</p>
+          <p className="text-sm leading-tight font-semibold sm:text-base">{t(m.subcategoriesTitle, { category: category.name })}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{m.subcategoriesHint}</p>
         </div>
       </div>
 
-      <ul className="relative grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:auto-cols-fr lg:grid-flow-col">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {tiles.map((x) => (
           <li key={x.key}>
             <Link
@@ -74,41 +69,36 @@ export function SubcategorySwitcher({
               scroll={false}
               aria-current={x.on ? "page" : undefined}
               className={cn(
-                "group relative flex h-full items-center gap-3 rounded-2xl border p-2.5 pr-8 transition-colors sm:p-3 sm:pr-9",
+                "group flex h-full items-center gap-3 rounded-xl border p-2.5 transition-colors sm:p-3",
                 x.on
-                  ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                  : "border-white/10 bg-background/40 hover:border-primary/40 hover:bg-primary/[0.05]",
+                  ? "border-primary bg-primary/[0.06]"
+                  : "border-white/[0.06] bg-card hover:border-white/15 hover:bg-white/[0.03]",
               )}
             >
-              <span className="relative size-9 shrink-0 sm:size-11">
+              <span
+                className={cn(
+                  "relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg sm:size-11",
+                  x.icon ? "bg-white/[0.06]" : x.on ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary",
+                )}
+              >
                 {x.icon ? (
-                  // Icons are cut-outs: shown whole, with a soft shadow, no frame.
-                  <ProductImage
-                    src={x.icon}
-                    alt=""
-                    fill
-                    sizes="44px"
-                    className="object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-110"
-                  />
+                  <ProductImage src={x.icon} alt="" fill sizes="44px" className="object-cover" />
                 ) : (
-                  <span className="absolute inset-0.5 overflow-hidden rounded-lg ring-1 ring-white/10">
-                    <ProductImage src={categoryThumb} alt="" fill sizes="44px" className="object-cover" />
-                  </span>
+                  <LayoutGridIcon className="size-5" />
                 )}
               </span>
-              <span className="min-w-0">
-                <span className="block text-sm leading-snug font-semibold sm:text-base">{x.name}</span>
-                <span className={cn("block text-xs tabular-nums sm:text-sm", x.on ? "text-primary-foreground/75" : "text-muted-foreground")}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm leading-tight font-semibold break-words">{x.name}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
                   {plural(locale, x.offers, dict.category.offers)}
                 </span>
               </span>
-              <span className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3">
-                {x.on ? (
-                  <CheckIcon className="size-4 sm:size-5" strokeWidth={2.5} />
-                ) : (
-                  x.key === "all" && <LayoutGridIcon className="size-4 text-muted-foreground" />
+              <ChevronRightIcon
+                className={cn(
+                  "hidden size-4 shrink-0 transition-transform group-hover:translate-x-0.5 sm:block",
+                  x.on ? "text-primary" : "text-muted-foreground",
                 )}
-              </span>
+              />
             </Link>
           </li>
         ))}
