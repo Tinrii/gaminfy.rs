@@ -21,7 +21,7 @@ export const LEGAL = {
 };
 
 /** WhatsApp contact (international format, digits only) for the floating chat button. */
-export const WHATSAPP_NUMBER = "381640069325";
+export const WHATSAPP_NUMBER = "381677736269";
 
 /** Category whose offers live on the golden /cs2 page instead of the marketplace. */
 export const CS2_CATEGORY = "cs2";
